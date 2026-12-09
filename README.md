@@ -39,9 +39,11 @@ use an unguessable name. For an authenticated or self-hosted server, set
 configure the Android subscription for the same server and its required credentials.
 See the [ntfy publishing documentation](https://docs.ntfy.sh/publish/).
 Leave `NTFY_TOPIC` empty to keep Bark-only delivery. Existing Bark settings stay
-in place. Both services are attempted if one fails; delivery errors still stop
-the run. Events are saved before delivery, so failed notifications are not
-automatically retried on the next run.
+in place. Watchtower saves pending notifications in its SQLite database and
+attempts each destination independently. Network failures, HTTP 408 and 429,
+and server errors are retried on the next scheduled run. Other HTTP errors are
+logged and the delivery is dropped. Date-specific reminders expire after the
+calendar day they describe.
 
 For Docker Compose, copy `.env.example` to `.env`, fill in the device key, then run:
 
