@@ -1,11 +1,10 @@
+import hashlib
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from app.models import Item
-
-import hashlib
-import json
 
 
 def content_hash(item: Item) -> str:
@@ -38,7 +37,7 @@ DB_PATH = Path("data/watchtower.db")
 def init_db():
     DB_PATH.parent.mkdir(exist_ok=True)
 
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         conn.execute("""
                      CREATE TABLE IF NOT EXISTS items
                      (
@@ -97,7 +96,7 @@ def init_db():
 
 
 def get_setting(key: str) -> str | None:
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         row = conn.execute(
             """
             SELECT value
@@ -111,7 +110,7 @@ def get_setting(key: str) -> str | None:
 
 
 def set_setting(key: str, value: str):
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         conn.execute(
             """
             INSERT INTO settings (key, value)
@@ -123,8 +122,20 @@ def set_setting(key: str, value: str):
         )
 
 
+def claim_event_reminder(item_id: str, day: str) -> bool:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
+        result = conn.execute(
+            """
+            INSERT INTO settings (key, value)
+            VALUES (?, ?) ON CONFLICT(key) DO NOTHING
+            """,
+            (f"event_reminder:{item_id}:{day}", "true"),
+        )
+        return result.rowcount == 1
+
+
 def get_item_hash(item_id: str) -> str | None:
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         row = conn.execute(
             """
             SELECT content_hash
@@ -140,7 +151,7 @@ def get_item_hash(item_id: str) -> str | None:
 def save_item(item: Item):
     item_hash = content_hash(item)
 
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         conn.execute(
             """
             INSERT INTO items (id,
@@ -178,7 +189,7 @@ def save_item(item: Item):
 def update_item(item: Item):
     item_hash = content_hash(item)
 
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         conn.execute(
             """
             UPDATE items

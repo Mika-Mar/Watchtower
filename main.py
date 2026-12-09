@@ -1,5 +1,6 @@
 import argparse
 import os
+from datetime import date
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -9,9 +10,11 @@ from app.models import Item
 from app.notifiers.bark import BarkNotifier
 from app.notifiers.group import NotificationGroup
 from app.notifiers.ntfy import NtfyNotifier
+from app.processors.event_reminders import event_reminder_title
 from app.processors.pokemon_enricher import enrich_pokemon
 from app.processors.relevance import load_rules, is_relevant
 from app.storage import (
+    claim_event_reminder,
     init_db,
     get_item_hash,
     content_hash,
@@ -57,6 +60,7 @@ def main(test_notification: bool = False):
     ]
 
     first_run = get_setting("bootstrap_complete") != "true"
+    today = date.today()
 
     if first_run:
         print("First run: importing existing items without notifications")
@@ -69,30 +73,33 @@ def main(test_notification: bool = False):
             old_hash = get_item_hash(item.id)
             new_hash = content_hash(item)
 
+            changed = old_hash != new_hash
             if old_hash is None:
                 save_item(item)
-
-                if first_run:
-                    print("BOOTSTRAP:", item.title)
-                elif is_relevant(item, rules):
-                    print("NEW:", item.title)
-                    notifier.notify_new(item)
-                else:
-                    print("IGNORED:", item.title)
-
-            elif old_hash != new_hash:
+            elif changed:
                 update_item(item)
 
-                if first_run:
-                    print("BOOTSTRAP UPDATE:", item.title)
-                elif is_relevant(item, rules):
-                    print("NEW:", item.title)
-                    notifier.notify_new(item)
-                else:
-                    print("IGNORED:", item.title)
+            if first_run:
+                status = "BOOTSTRAP" if old_hash is None else "BOOTSTRAP UPDATE"
+                print(status if changed else "KNOWN", item.title)
+                continue
 
-            else:
+            reminder_title = event_reminder_title(item, today)
+            if not changed and reminder_title is None:
                 print("KNOWN:", item.title)
+                continue
+            if not is_relevant(item, rules):
+                if changed:
+                    print("IGNORED:", item.title)
+                continue
+
+            if reminder_title is not None:
+                if claim_event_reminder(item.id, today.isoformat()):
+                    print("REMINDER:", item.title)
+                    notifier.notify_reminder(item, reminder_title)
+            elif changed:
+                print("NEW:", item.title)
+                notifier.notify_new(item)
 
     if first_run:
         set_setting("bootstrap_complete", "true")

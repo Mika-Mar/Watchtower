@@ -13,11 +13,14 @@ class NotificationGroup:
     def notify_updated(self, item):
         self._send("notify_updated", item)
 
-    def _send(self, method, item):
+    def notify_reminder(self, item, title):
+        self._send("notify_reminder", item, title)
+
+    def _send(self, method, *args):
         errors = []
         for notifier in self.notifiers:
             try:
-                getattr(notifier, method)(item)
+                getattr(notifier, method)(*args)
             except requests.RequestException as error:
                 errors.append(error)
         if errors:

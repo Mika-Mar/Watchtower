@@ -54,6 +54,13 @@ to the event. The first run imports existing events without sending notification
 later runs notify about relevant changes. Existing database history is preserved
 when switching notification services, so known events are not resent.
 
+After the first run, relevant Pokémon events also get a reminder on their listed
+start date and the calendar day before their listed end date. When both reminders
+fall on the same day, Watchtower sends one message with both details. A reminder
+also covers a new or updated listing found that day. Schedule Watchtower to run
+at least once a day to receive reminders. Dates are compared using the calendar
+date of the machine or container running Watchtower.
+
 ## Test delivery on the Watchtower host
 
 After committing and pushing the changes from your development machine, run

@@ -27,6 +27,9 @@ class BarkNotifier:
             title="⚠️ Pokémon Event Updated",
         )
 
+    def notify_reminder(self, item: Item, title: str):
+        self._send(item, title)
+
     def _send(
         self,
         item: Item,

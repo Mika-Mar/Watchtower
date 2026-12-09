@@ -21,6 +21,9 @@ class NtfyNotifier:
     def notify_updated(self, item: Item):
         self._send(item, "⚠️ Pokémon Event Updated")
 
+    def notify_reminder(self, item: Item, title: str):
+        self._send(item, title)
+
     def _send(self, item: Item, title: str):
         payload = {
             "topic": self.topic,
